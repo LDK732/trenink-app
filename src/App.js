@@ -705,8 +705,22 @@ function WorkoutScreen({ activeInstance, onActivate, library, setLibrary, exerci
     </div>
   );
 
-  const tmpl = library.find(t=>t.id===activeInstance.templateId)||library[0];
-  if (!tmpl) return null;
+  const baseTmpl = library.find(t=>t.id===activeInstance.templateId)||library[0];
+  if (!baseTmpl) return null;
+  const tmpl = {
+    ...baseTmpl,
+    blocks: (baseTmpl.blocks||[]).map(block => ({
+      ...block,
+      silove: (block.silove||[]).map(ex => {
+        const swap = exData[`swap_${block.id}_silove_${ex.id}`];
+        return swap ? { ...ex, ...swap } : ex;
+      }),
+      hypertrofie: (block.hypertrofie||[]).map(ex => {
+        const swap = exData[`swap_${block.id}_hypertrofie_${ex.id}`];
+        return swap ? { ...ex, ...swap } : ex;
+      }),
+    }))
+  };
   const currentData = Object.fromEntries(Object.entries(exData).filter(([k])=>k.startsWith(`${weekIdx}_`)).map(([k,v])=>[k.replace(`${weekIdx}_`,""),v]));
 
   return (
