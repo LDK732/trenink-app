@@ -2,6 +2,8 @@ import React from "react";
 import { useState, useRef, useEffect } from "react";
 import { createClient } from "@supabase/supabase-js";
 
+const IS_RECOVERY_LINK = typeof window !== "undefined" && window.location.hash.includes("type=recovery");
+
 const supabase = createClient(
   "https://flfhriwvuyuunmbnmitv.supabase.co",
   "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZsZmhyaXd2dXl1dW5tYm5taXR2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzg2MDAwMjEsImV4cCI6MjA5NDE3NjAyMX0.iJExs9TdARClQL9oorge8C6hQ0UMjD4gRUE_7nGo8tw"
@@ -2516,6 +2518,63 @@ function OnboardingScreen({ onComplete }) {
   );
 }
 
+// ─── NOVÉ HESLO (po kliknutí na odkaz z emailu) ──────────────────────────────
+function NewPasswordScreen({ onCancel }) {
+  const [pwd, setPwd]         = useState("");
+  const [pwd2, setPwd2]       = useState("");
+  const [error, setError]     = useState("");
+  const [loading, setLoading] = useState(false);
+  const [done, setDone]       = useState(false);
+
+  const iS = { width:"100%", boxSizing:"border-box", background:"rgba(255,255,255,0.06)", border:`1px solid rgba(255,255,255,0.12)`, borderRadius:10, color:"#EEEEEE", fontSize:14, padding:"12px 14px", outline:"none", fontFamily:"inherit", marginBottom:14 };
+  const lbl = { color:"rgba(255,255,255,0.5)", fontSize:10, fontWeight:700, letterSpacing:1, textTransform:"uppercase", marginBottom:6 };
+
+  async function save() {
+    setError("");
+    if (pwd.length < 6) { setError("Heslo musí mít alespoň 6 znaků."); return; }
+    if (pwd !== pwd2) { setError("Hesla se neshodují."); return; }
+    setLoading(true);
+    const { error: err } = await supabase.auth.updateUser({ password: pwd });
+    setLoading(false);
+    if (err) {
+      setError(err.message && err.message.includes("different")
+        ? "Nové heslo musí být jiné než to původní."
+        : "Heslo se nepodařilo změnit. Odkaz mohl vypršet, požádej prosím o nový.");
+      return;
+    }
+    setDone(true);
+    setTimeout(() => { window.location.replace(window.location.origin); }, 1200);
+  }
+
+  return (
+    <div style={{ minHeight:"100vh", background:"#0a0a0a", fontFamily:"'DM Sans','Segoe UI',sans-serif", padding:"0 24px", display:"flex", flexDirection:"column", justifyContent:"center" }}>
+      <div style={{ marginBottom:24, textAlign:"center" }}>
+        <div style={{ display:"flex", justifyContent:"center", marginBottom:10 }}><LogoMark size={130}/></div>
+        <img src="/title.png" alt="Změň své tělo" style={{ width:280, maxWidth:"100%", display:"block", margin:"0 auto 24px" }}/>
+        <div style={{ fontFamily:"Rajdhani, sans-serif", textTransform:"uppercase", color:"#EEEEEE", fontSize:17, fontWeight:700, marginBottom:4 }}>Nové heslo</div>
+        <div style={{ color:"rgba(255,255,255,0.4)", fontSize:12 }}>Zadej nové heslo pro svůj účet</div>
+      </div>
+      <div style={{ maxWidth:380, margin:"0 auto", width:"100%" }}>
+        {done ? (
+          <div style={{ color:"#2E9FAF", fontSize:14, textAlign:"center", fontWeight:700 }}>✓ Heslo bylo změněno. Přihlašuji…</div>
+        ) : (
+          <>
+            <div style={lbl}>Nové heslo</div>
+            <PasswordInput value={pwd} onChange={e=>setPwd(e.target.value)} placeholder="min. 6 znaků" style={iS}/>
+            <div style={lbl}>Nové heslo znovu</div>
+            <PasswordInput value={pwd2} onChange={e=>setPwd2(e.target.value)} placeholder="••••••••" style={iS}/>
+            {error&&<div style={{ color:"#e05555", fontSize:12, marginBottom:10, textAlign:"center" }}>{error}</div>}
+            <button onClick={save} style={{ width:"100%", marginTop:10, background:"#184b5e", border:`2px solid #2E9FAF`, borderRadius:12, color:"#fff", padding:"15px", fontWeight:900, fontSize:15, cursor:"pointer", fontFamily:"Rajdhani, sans-serif", textTransform:"uppercase", letterSpacing:0.5 }}>
+              {loading ? "Ukládám..." : "Nastavit heslo →"}
+            </button>
+            <button onClick={onCancel} style={{ width:"100%", marginTop:10, background:"none", border:"none", color:"rgba(255,255,255,0.3)", fontSize:12, cursor:"pointer", fontFamily:"inherit" }}>Zrušit</button>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
+
 // ─── APP ─────────────────────────────────────────────────────────────────────
 const NAV_CLIENT  = [{id:"workout",label:"Trénink",icon:"🏋️‍♂️"},{id:"exercises",label:"Cviky",icon:"💪"},{id:"library",label:"Plány",icon:"📋"},{id:"profile",label:"Profil",icon:"👤"}];
 const NAV_TRAINER = [{id:"workout",label:"Trénink",icon:"🏋️‍♂️"},{id:"exercises",label:"Cviky",icon:"💪"},{id:"library",label:"Plány",icon:"📋"},{id:"clients",label:"Klienti",icon:"👥"},{id:"profile",label:"Profil",icon:"👤"}];
@@ -2535,6 +2594,7 @@ export default function App() {
   const [suggestedPlans,setSuggestedPlans] = useState({});
   const [saveStatus,setSaveStatus] = useState("idle");
   const [loaded, setLoaded]        = useState(false);
+  const [recoveryMode, setRecoveryMode] = useState(IS_RECOVERY_LINK);
   const saveTimerRef               = useRef(null);
 
   useEffect(() => {
@@ -2612,7 +2672,9 @@ export default function App() {
     load();
 
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event) => {
-      if (event === 'SIGNED_IN') {
+      if (event === 'PASSWORD_RECOVERY') {
+        setRecoveryMode(true);
+      } else if (event === 'SIGNED_IN') {
         load();
       }
     });
@@ -2784,6 +2846,13 @@ export default function App() {
       </div>
     </div>
   );
+
+    // Nastavení nového hesla (po kliknutí na odkaz z emailu)
+    if (recoveryMode) return (
+      <div style={{ maxWidth:430,margin:"0 auto" }}>
+        <NewPasswordScreen onCancel={async ()=>{ await handleLogout(); setRecoveryMode(false); }}/>
+      </div>
+    );
 
   // Onboarding – show if no user profile saved
   if (!userProfile) return (
