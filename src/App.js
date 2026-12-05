@@ -2323,6 +2323,7 @@ function OnboardingScreen({ onComplete }) {
   const [role, setRole] = useState(null);
   const [form, setForm] = useState({ jmeno:"", email:"", heslo:"", pohlavi:"", vek:"", vyska:"", vaha:"" });
   const [error, setError] = useState("");
+  const [info, setInfo] = useState("");
   const [loading, setLoading] = useState(false);
 
   // Splash auto-advance
@@ -2339,7 +2340,7 @@ function OnboardingScreen({ onComplete }) {
     borderRadius:10, color:"#EEEEEE", fontSize:14, padding:"12px 14px",
     outline:"none", fontFamily:"inherit", marginBottom:14,
   };
-  const linkBtn = { background:"none", border:"none", color:"#2E9FAF", fontSize:12, fontWeight:700, cursor:"pointer", fontFamily:"inherit", padding:0 };
+  const linkBtn = { background:"none", border:"none", color:"rgba(255,255,255,0.8)", fontSize:12, fontWeight:700, cursor:"pointer", fontFamily:"inherit", padding:0 };
 
   // ── SPLASH ──
   if (step === "splash") return (
@@ -2396,11 +2397,41 @@ function OnboardingScreen({ onComplete }) {
         </button>
         <div style={{ display:"flex", justifyContent:"space-between", marginTop:16 }}>
           <button onClick={()=>{ setError(""); setRole("client"); setStep("form"); }} style={linkBtn}>Vytvořit účet</button>
-          <button style={linkBtn}>Zapomenuté heslo?</button>
+          <button onClick={()=>{ setError(""); setInfo(""); setStep("forgot"); }} style={linkBtn}>Zapomenuté heslo?</button>
         </div>
       </div>
     </div>
   );
+
+    // ── ZAPOMENUTÉ HESLO ──
+    if (step === "forgot") return (
+      <div style={{ minHeight:"100vh", background:"#0a0a0a", fontFamily:"'DM Sans','Segoe UI',sans-serif", padding:"0 24px", display:"flex", flexDirection:"column", justifyContent:"center" }}>
+        <div style={{ marginBottom:24, textAlign:"center" }}>
+          <div style={{ display:"flex", justifyContent:"center", marginBottom:10 }}><LogoMark size={130}/></div>
+          <img src="/title.png" alt="Změň své tělo" style={{ width:280, maxWidth:"100%", display:"block", margin:"0 auto 24px" }}/>
+          <div style={{ fontFamily:"Rajdhani, sans-serif", textTransform:"uppercase", color:"#EEEEEE", fontSize:17, fontWeight:700, marginBottom:4 }}>Zapomenuté heslo</div>
+          <div style={{ color:"rgba(255,255,255,0.4)", fontSize:12 }}>Zadej email a pošleme ti odkaz pro nastavení nového hesla</div>
+        </div>
+        <div style={{ maxWidth:380, margin:"0 auto", width:"100%" }}>
+          <div style={{ color:"rgba(255,255,255,0.5)", fontSize:10, fontWeight:700, letterSpacing:1, textTransform:"uppercase", marginBottom:6 }}>Email</div>
+          <input type="email" value={form.email} onChange={e=>setForm(p=>({...p,email:e.target.value}))} placeholder="tvuj@email.cz" style={iS}/>
+          {error&&<div style={{ color:"#e05555", fontSize:12, marginBottom:10, textAlign:"center" }}>{error}</div>}
+          {info&&<div style={{ color:"#2E9FAF", fontSize:12, marginBottom:10, textAlign:"center", lineHeight:1.5 }}>{info}</div>}
+          <button onClick={async ()=>{
+            setError(""); setInfo("");
+            if (!form.email.trim()) { setError("Zadej prosím email."); return; }
+            setLoading(true);
+            const { error: err } = await supabase.auth.resetPasswordForEmail(form.email.trim(), { redirectTo: window.location.origin });
+            setLoading(false);
+            if (err) { setError("Odeslání se nepodařilo. Zkus to prosím za chvíli."); return; }
+            setInfo("Pokud je tento email u nás zaregistrovaný, přišel na něj odkaz pro nastavení nového hesla.");
+          }} style={{ width:"100%", marginTop:10, background:"#184b5e", border:`2px solid #2E9FAF`, borderRadius:12, color:"#fff", padding:"15px", fontWeight:900, fontSize:15, cursor:"pointer", fontFamily:"Rajdhani, sans-serif", textTransform:"uppercase", letterSpacing:0.5 }}>
+            {loading ? "Odesílám..." : "Odeslat odkaz →"}
+          </button>
+          <button onClick={()=>{ setError(""); setInfo(""); setStep("login"); }} style={{ width:"100%", marginTop:10, background:"none", border:"none", color:"rgba(255,255,255,0.3)", fontSize:12, cursor:"pointer", fontFamily:"inherit" }}>← Zpět na přihlášení</button>
+        </div>
+      </div>
+    );
 
   // ── REGISTRAČNÍ FORMULÁŘ ──
   return (
@@ -2408,10 +2439,22 @@ function OnboardingScreen({ onComplete }) {
       <div style={{ marginBottom:24, textAlign:"center" }}>
         <div style={{ display:"flex", justifyContent:"center", marginBottom:16 }}><LogoMark size={90}/></div>
         <img src="/title.png" alt="Změň své tělo" style={{ width:250, marginBottom:20, display:"block", margin:"0 auto 20px" }}/>
-        <div style={{ fontFamily:"Rajdhani, sans-serif", textTransform:"uppercase", color:"#EEEEEE", fontSize:17, fontWeight:700, marginBottom:4 }}>{role==="trainer"?"Profil trenéra":"Profil klienta"}</div>
+        <div style={{ fontFamily:"Rajdhani, sans-serif", textTransform:"uppercase", color:"#EEEEEE", fontSize:17, fontWeight:700, marginBottom:4 }}>Vytvořit účet</div>
         <div style={{ color:"rgba(255,255,255,0.4)", fontSize:12 }}>Vyplň základní údaje</div>
       </div>
       <div style={{ maxWidth:380, margin:"0 auto", width:"100%" }}>
+
+      <div style={{ color:"rgba(255,255,255,0.5)", fontSize:10, fontWeight:700, letterSpacing:1, textTransform:"uppercase", marginBottom:8 }}>Jsem</div>
+        <div style={{ display:"flex", gap:10, marginBottom:14 }}>
+          {[["client","🏋️‍♂️ Klient"],["trainer","💪 Trenér"]].map(([r,lbl])=>(
+            <button key={r} onClick={()=>setRole(r)} style={{
+              flex:1, background:role===r?"rgba(46,159,175,0.2)":"rgba(255,255,255,0.05)",
+              border:`1.5px solid ${role===r?"#2E9FAF":"rgba(255,255,255,0.1)"}`,
+              borderRadius:10, padding:"10px", color:role===r?"#2E9FAF":"rgba(255,255,255,0.5)",
+              fontWeight:700, fontSize:13, cursor:"pointer", fontFamily:"inherit",
+            }}>{lbl}</button>
+          ))}
+        </div>
 
         <div style={{ color:"rgba(255,255,255,0.5)", fontSize:10, fontWeight:700, letterSpacing:1, textTransform:"uppercase", marginBottom:6 }}>Jméno a příjmení *</div>
         <input value={form.jmeno} onChange={e=>setForm(p=>({...p,jmeno:e.target.value}))} style={iS}/>
@@ -2420,7 +2463,7 @@ function OnboardingScreen({ onComplete }) {
         <input type="email" value={form.email} onChange={e=>setForm(p=>({...p,email:e.target.value}))} placeholder="tvuj@email.cz" style={iS}/>
 
         <div style={{ color:"rgba(255,255,255,0.5)", fontSize:10, fontWeight:700, letterSpacing:1, textTransform:"uppercase", marginBottom:6 }}>Heslo *</div>
-        <input type="password" value={form.heslo} onChange={e=>setForm(p=>({...p,heslo:e.target.value}))} placeholder="min. 6 znaků" style={iS}/>
+        <PasswordInput value={form.heslo} onChange={e=>setForm(p=>({...p,heslo:e.target.value}))} placeholder="min. 6 znaků" style={iS}/>
 
         <div style={{ color:"rgba(255,255,255,0.5)", fontSize:10, fontWeight:700, letterSpacing:1, textTransform:"uppercase", marginBottom:8 }}>Pohlaví</div>
         <div style={{ display:"flex", gap:10, marginBottom:14 }}>
