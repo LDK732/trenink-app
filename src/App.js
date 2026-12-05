@@ -2300,10 +2300,26 @@ function LogoMark({ size=120 }) {
     />
   );
 }
+function PasswordInput({ value, onChange, placeholder, style }) {
+  const [show, setShow] = useState(false);
+  return (
+    <div style={{ position:"relative", marginBottom:14 }}>
+      <input type={show?"text":"password"} value={value} onChange={onChange} placeholder={placeholder} style={{ ...style, marginBottom:0, paddingRight:46 }}/>
+      <button type="button" onClick={()=>setShow(s=>!s)} aria-label={show?"Skrýt heslo":"Zobrazit heslo"}
+        style={{ position:"absolute", right:6, top:"50%", transform:"translateY(-50%)", background:"none", border:"none", cursor:"pointer", padding:8, display:"flex", color:"rgba(255,255,255,0.5)" }}>
+        {show ? (
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
+        ) : (
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+        )}
+      </button>
+    </div>
+  );
+}
 
 // ─── ONBOARDING SCREEN ───────────────────────────────────────────────────────
 function OnboardingScreen({ onComplete }) {
-  const [step, setStep] = useState("splash"); // splash | role | form | login
+  const [step, setStep] = useState("login"); // login | form
   const [role, setRole] = useState(null);
   const [form, setForm] = useState({ jmeno:"", email:"", heslo:"", pohlavi:"", vek:"", vyska:"", vaha:"" });
   const [error, setError] = useState("");
@@ -2323,6 +2339,7 @@ function OnboardingScreen({ onComplete }) {
     borderRadius:10, color:"#EEEEEE", fontSize:14, padding:"12px 14px",
     outline:"none", fontFamily:"inherit", marginBottom:14,
   };
+  const linkBtn = { background:"none", border:"none", color:"#2E9FAF", fontSize:12, fontWeight:700, cursor:"pointer", fontFamily:"inherit", padding:0 };
 
   // ── SPLASH ──
   if (step === "splash") return (
@@ -2354,8 +2371,8 @@ function OnboardingScreen({ onComplete }) {
   if (step === "login") return (
     <div style={{ minHeight:"100vh", background:"#0a0a0a", fontFamily:"'DM Sans','Segoe UI',sans-serif", padding:"0 24px", display:"flex", flexDirection:"column", justifyContent:"center" }}>
       <div style={{ marginBottom:24, textAlign:"center" }}>
-        <div style={{ display:"flex", justifyContent:"center", marginBottom:16 }}><LogoMark size={90}/></div>
-        <img src="/title.png" alt="Změň své tělo" style={{ width:250, marginBottom:20, display:"block", margin:"0 auto 20px" }}/>
+      <div style={{ display:"flex", justifyContent:"center", marginBottom:10 }}><LogoMark size={180}/></div>
+      <img src="/title.png" alt="Změň své tělo" style={{ width:250, marginBottom:20, display:"block", margin:"0 auto 20px" }}/>
         <div style={{ fontFamily:"Rajdhani, sans-serif", textTransform:"uppercase", color:"#EEEEEE", fontSize:17, fontWeight:700, marginBottom:4 }}>Přihlášení</div>
         <div style={{ color:"rgba(255,255,255,0.4)", fontSize:12 }}>Zadej email a heslo</div>
       </div>
@@ -2363,7 +2380,7 @@ function OnboardingScreen({ onComplete }) {
         <div style={{ color:"rgba(255,255,255,0.5)", fontSize:10, fontWeight:700, letterSpacing:1, textTransform:"uppercase", marginBottom:6 }}>Email</div>
         <input type="email" value={form.email} onChange={e=>setForm(p=>({...p,email:e.target.value}))} placeholder="tvuj@email.cz" style={iS}/>
         <div style={{ color:"rgba(255,255,255,0.5)", fontSize:10, fontWeight:700, letterSpacing:1, textTransform:"uppercase", marginBottom:6 }}>Heslo</div>
-        <input type="password" value={form.heslo} onChange={e=>setForm(p=>({...p,heslo:e.target.value}))} placeholder="••••••••" style={iS}/>
+        <PasswordInput value={form.heslo} onChange={e=>setForm(p=>({...p,heslo:e.target.value}))} placeholder="••••••••" style={iS}/>
         {error&&<div style={{ color:"#e05555", fontSize:12, marginBottom:10, textAlign:"center" }}>{error}</div>}
         <button onClick={async ()=>{
           setError(""); setLoading(true);
@@ -2375,9 +2392,12 @@ function OnboardingScreen({ onComplete }) {
           if (profile) onComplete(profile);
           else setError("Profil nenalezen. Zkus se zaregistrovat.");
         }} style={{ width:"100%", marginTop:10, background:"#184b5e", border:`2px solid #2E9FAF`, borderRadius:12, color:"#fff", padding:"15px", fontWeight:900, fontSize:15, cursor:"pointer", fontFamily:"Rajdhani, sans-serif", textTransform:"uppercase", letterSpacing:0.5 }}>
-          {loading ? "Přihlašuji..." : "Přihlásit se →"}
+                    {loading ? "Přihlašuji..." : "Přihlásit se →"}
         </button>
-        <button onClick={()=>setStep("splash")} style={{ width:"100%", marginTop:10, background:"none", border:"none", color:"rgba(255,255,255,0.3)", fontSize:12, cursor:"pointer", fontFamily:"inherit" }}>← Zpět</button>
+        <div style={{ display:"flex", justifyContent:"space-between", marginTop:16 }}>
+          <button onClick={()=>{ setError(""); setRole("client"); setStep("form"); }} style={linkBtn}>Vytvořit účet</button>
+          <button style={linkBtn}>Zapomenuté heslo?</button>
+        </div>
       </div>
     </div>
   );
@@ -2447,7 +2467,7 @@ function OnboardingScreen({ onComplete }) {
           letterSpacing:0.5, boxShadow:"0 4px 20px rgba(46,159,175,0.4)",
         }}>{loading ? "Registruji..." : "Vstoupit do aplikace →"}</button>
 
-        <button onClick={()=>setStep("splash")} style={{ width:"100%", marginTop:10, background:"none", border:"none", color:"rgba(255,255,255,0.3)", fontSize:12, cursor:"pointer", fontFamily:"inherit" }}>← Zpět</button>
+        <button onClick={()=>{ setError(""); setStep("login"); }} style={{ width:"100%", marginTop:10, background:"none", border:"none", color:"rgba(255,255,255,0.3)", fontSize:12, cursor:"pointer", fontFamily:"inherit" }}>← Zpět na přihlášení</button>
       </div>
     </div>
   );
@@ -2734,10 +2754,10 @@ export default function App() {
   
 
   return (
-    <div style={{ minHeight:"100vh",background:`#0d0d0d`,fontFamily:"'DM Sans','Segoe UI',sans-serif",color:T.white,maxWidth:430,margin:"0 auto",position:"relative" }}>
+    <div style={{ minHeight:"100vh",background:`#0d0d0d`,fontFamily:"'DM Sans','Segoe UI',sans-serif",color:T.white,maxWidth:430,margin:"0 auto",position:"relative",paddingTop:"env(safe-area-inset-top)" }}>
       {/* Save indicator – minimal, top right */}
       {saveIndicator&&(
-        <div style={{ position:"fixed",top:12,right:14,zIndex:200,fontSize:9,fontWeight:700,color:saveIndicator.color }}>
+      <div style={{ position:"fixed",top:"calc(12px + env(safe-area-inset-top))",right:14,zIndex:200,fontSize:9,fontWeight:700,color:saveIndicator.color }}>
           {saveIndicator.text}
         </div>
       )}
