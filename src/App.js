@@ -2537,9 +2537,10 @@ function NewPasswordScreen({ onCancel }) {
     const { error: err } = await supabase.auth.updateUser({ password: pwd });
     setLoading(false);
     if (err) {
+      console.log("updateUser error:", err);
       setError(err.message && err.message.includes("different")
         ? "Nové heslo musí být jiné než to původní."
-        : "Heslo se nepodařilo změnit. Odkaz mohl vypršet, požádej prosím o nový.");
+        : "Heslo se nepodařilo změnit: " + (err.message || "neznámá chyba"));
       return;
     }
     setDone(true);
