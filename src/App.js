@@ -2372,18 +2372,19 @@ function OnboardingScreen({ onComplete }) {
 
   // ── PŘIHLÁŠENÍ ──
   if (step === "login") return (
-    <div style={{ minHeight:"100vh", background:"#0a0a0a", fontFamily:"'DM Sans','Segoe UI',sans-serif", padding:"0 24px", display:"flex", flexDirection:"column", justifyContent:"center" }}>
+    <div style={{ minHeight:"100vh", background:"#0a0a0a", fontFamily:"'DM Sans','Segoe UI',sans-serif", padding:"0 24px 40px", display:"flex", flexDirection:"column", justifyContent:"center" }}>
       <div style={{ marginBottom:24, textAlign:"center" }}>
       <div style={{ display:"flex", justifyContent:"center", marginBottom:10 }}><LogoMark size={180}/></div>
-      <img src="/title.png" alt="Změň své tělo" style={{ width:250, marginBottom:20, display:"block", margin:"0 auto 20px" }}/>
-        <div style={{ fontFamily:"Rajdhani, sans-serif", textTransform:"uppercase", color:"#EEEEEE", fontSize:17, fontWeight:700, marginBottom:4 }}>Přihlášení</div>
-        <div style={{ color:"rgba(255,255,255,0.4)", fontSize:12 }}>Zadej email a heslo</div>
+      <img src="/title.png" alt="Změň své tělo" style={{ width:250, marginBottom:20, display:"block", margin:"0 auto 80px" }}/>
+        <div style={{ fontFamily:"Rajdhani, sans-serif", textTransform:"uppercase", color:"rgba(255,255,255,0.8)", fontSize:17, fontWeight:700, marginBottom:4 }}>Přihlášení</div>
       </div>
       <div style={{ maxWidth:380, margin:"0 auto", width:"100%" }}>
-        <div style={{ color:"rgba(255,255,255,0.5)", fontSize:10, fontWeight:700, letterSpacing:1, textTransform:"uppercase", marginBottom:6 }}>Email</div>
-        <input type="email" value={form.email} onChange={e=>setForm(p=>({...p,email:e.target.value}))} placeholder="tvuj@email.cz" style={iS}/>
-        <div style={{ color:"rgba(255,255,255,0.5)", fontSize:10, fontWeight:700, letterSpacing:1, textTransform:"uppercase", marginBottom:6 }}>Heslo</div>
-        <PasswordInput value={form.heslo} onChange={e=>setForm(p=>({...p,heslo:e.target.value}))} placeholder="••••••••" style={iS}/>
+      <div style={{ transform:"translateY(-24px)" }}>
+          <div style={{ color:"rgba(255,255,255,0.5)", fontSize:10, fontWeight:700, letterSpacing:1, textTransform:"uppercase", marginBottom:6 }}>Email</div>
+          <input type="email" value={form.email} onChange={e=>setForm(p=>({...p,email:e.target.value}))} placeholder="tvuj@email.cz" style={iS}/>
+          <div style={{ color:"rgba(255,255,255,0.5)", fontSize:10, fontWeight:700, letterSpacing:1, textTransform:"uppercase", marginBottom:6 }}>Heslo</div>
+          <PasswordInput value={form.heslo} onChange={e=>setForm(p=>({...p,heslo:e.target.value}))} placeholder="••••••••" style={iS}/>
+        </div>
         {error&&<div style={{ color:"#e05555", fontSize:12, marginBottom:10, textAlign:"center" }}>{error}</div>}
         <button onClick={async ()=>{
           setError(""); setLoading(true);
