@@ -587,6 +587,20 @@ function WorkoutScreen({ activeInstance, onActivate, library, setLibrary, exerci
   const [completedWeeks, setCompleted] = useState([]);
   const [detailEx, setDetailEx]        = useState(null);
   const [progressLoaded, setProgressLoaded] = useState(false);
+  const [setupTab, setSetupTab] = useState(false);
+
+  // Záložka "Nastavení vah" se otevře sama, dokud ji klient jednou neopustí
+  useEffect(() => {
+    if (!progressLoaded) return;
+    const p = library.find(t => t.id === activeInstance?.templateId);
+    if (p?.setup_week && !exData.setup_done) { setSetupTab(true); setWeekIdx(0); }
+  }, [progressLoaded]);
+
+  function leaveSetupTab() {
+    setSetupTab(false);
+    // zapamatuje, že klient nastavení už viděl (využívá existující větev "blockOpen" v handleChange)
+    if (!exData.setup_done) handleChange("setup_done", "blockOpen", true, 0);
+  }
 
   useEffect(() => {
     async function loadProgress() {
@@ -752,17 +766,25 @@ function WorkoutScreen({ activeInstance, onActivate, library, setLibrary, exerci
             assignedPlanIds: (prev.assignedPlanIds || []).filter(id => id !== tmpl.id)
           }));
         }
-        }} style={{ background:completedWeeks.includes(weekIdx)?T.accentBtn:"transparent", border:`1.5px solid ${T.accent}`, color:completedWeeks.includes(weekIdx)?"#fff":T.accent, borderRadius:9, padding:"7px 13px", fontWeight:700, fontSize:12, cursor:"pointer", flexShrink:0, marginLeft:10, fontFamily:"inherit" }}>{completedWeeks.includes(weekIdx)?"✓ Splněno":"Označit týden"}</button>
+        }} style={{ display:setupTab?"none":undefined, background:completedWeeks.includes(weekIdx)?T.accentBtn:"transparent", border:`1.5px solid ${T.accent}`, color:completedWeeks.includes(weekIdx)?"#fff":T.accent, borderRadius:9, padding:"7px 13px", fontWeight:700, fontSize:12, cursor:"pointer", flexShrink:0, marginLeft:10, fontFamily:"inherit" }}>{completedWeeks.includes(weekIdx)?"✓ Splněno":"Označit týden"}</button>
       </div>
       <div style={{ display:"flex", gap:5, padding:"14px 18px 12px", overflowX:"auto" }}>
+      {tmpl.setup_week && (
+          <button onClick={()=>{ setSetupTab(true); setWeekIdx(0); }} style={{ background:setupTab?T.accentBtn:T.bgCard, color:setupTab?"#fff":T.muted, border:`1px solid ${setupTab?T.accent:T.borderDim}`, borderRadius:8, padding:"5px 12px", fontSize:10, fontWeight:700, whiteSpace:"nowrap", cursor:"pointer", display:"flex", alignItems:"center", gap:4, fontFamily:"inherit" }}>⚖️ Nastavení vah</button>
+        )}
         {WEEKS.slice(0,tmpl.weeks).map((w,i) => {
-          const done=completedWeeks.includes(i), active=weekIdx===i;
-          return <button key={i} onClick={()=>setWeekIdx(i)} style={{ background:active?T.accentBtn:done?"rgba(46,159,175,0.12)":T.bgCard, color:active?"#fff":done?T.accent:T.muted, border:`1px solid ${active?T.accent:done?T.accent+"55":T.borderDim}`, borderRadius:8, padding:"5px 12px", fontSize:10, fontWeight:700, whiteSpace:"nowrap", cursor:"pointer", display:"flex", alignItems:"center", gap:4, fontFamily:"inherit" }}>
+          const done=completedWeeks.includes(i), active=weekIdx===i && !setupTab;
+          return <button key={i} onClick={()=>{ if (setupTab) leaveSetupTab(); setWeekIdx(i); }} style={{ background:active?T.accentBtn:done?"rgba(46,159,175,0.12)":T.bgCard, color:active?"#fff":done?T.accent:T.muted, border:`1px solid ${active?T.accent:done?T.accent+"55":T.borderDim}`, borderRadius:8, padding:"5px 12px", fontSize:10, fontWeight:700, whiteSpace:"nowrap", cursor:"pointer", display:"flex", alignItems:"center", gap:4, fontFamily:"inherit" }}>
             {done&&!active&&<span style={{fontSize:9}}>✓</span>}{w}
           </button>;
         })}
       </div>
       <div style={{ padding:"0 12px" }}>
+      {setupTab && (
+        <div style={{ margin:"0 6px 12px", padding:"10px 12px", background:"rgba(46,159,175,0.08)", border:`1px solid ${T.accent}33`, borderRadius:10, color:T.muted, fontSize:11, lineHeight:1.5 }}>
+          <span style={{ color:T.white, fontWeight:700 }}>Nastavení vah.</span> Zapiš váhy, se kterými začínáš. Propíšou se do všech týdnů.
+        </div>
+      )}
       {progressLoaded && tmpl.blocks.map((block, bi) => <TrainingBlock key={block.id} block={block} blockIndex={bi} weekIdx={weekIdx} data={currentData} onChange={handleChange} onOpenDetail={setDetailEx} exercises={exercises} groups={groups} onSwapEx={handleSwap} initialOpen={exData[`block_open_${block.id}`] === true} onToggle={(isOpen) => handleChange(`block_open_${block.id}`, "blockOpen", isOpen, weekIdx)} totalWeeks={tmpl.weeks}/>)}
       </div>
       <div style={{ padding:"6px 18px 0", color:T.muted, fontSize:10, textAlign:"center" }}> 📝 poznámka / 👁️ detail / 👇Dvojklik na název = skupina cviků</div>
@@ -1249,6 +1271,7 @@ function PlanWizard({ onSave, onCancel }) {
   const [desc, setDesc] = useState("");
   const [weeks, setWeeks] = useState(6);
   const [locked, setLocked] = useState(false);
+  const [setupWeek, setSetupWeek] = useState(false);
   const [blocks, setBlocks] = useState([{ tmpId:"b0", label:"Trénink 1", day:"Pondělí", type:"kombinace", siloveCount:3, hypertrofieCount:6 }]);
 
   function addBlock() { setBlocks(prev => [...prev, { tmpId:"b"+Date.now(), label:`Trénink ${prev.length+1}`, day:DAYS[prev.length]||"Pondělí", type:"kombinace", siloveCount:3, hypertrofieCount:6 }]); }
@@ -1258,7 +1281,7 @@ function PlanWizard({ onSave, onCancel }) {
   function buildPlan() {
     const emptyEx = () => ({ id:"", name:"", partie:"", serie:"", rep:"", vaha:"", refType:null, refId:null });
     return {
-      id:"t"+Date.now(), name, desc, weeks, difficulty:"Středně pokročilý", locked,
+      id:"t"+Date.now(), name, desc, weeks, difficulty:"Středně pokročilý", locked, setup_week: setupWeek,
       blocks: blocks.map((b,i) => ({
         id:"b"+Date.now()+i, label:b.label, day:b.day, type:b.type, split:b.split||[],
         silove: Array.from({length:b.type==="hypertrofie"?0:b.siloveCount}, emptyEx),
@@ -1294,6 +1317,17 @@ function PlanWizard({ onSave, onCancel }) {
             <div style={{ fontSize:16,marginBottom:4 }}>🔒</div>
             <div style={{ color:locked?T.accent:T.white,fontWeight:700,fontSize:12,marginBottom:2 }}>Zamčený plán</div>
             <div style={{ color:T.muted,fontSize:10,lineHeight:1.4 }}>Plán mohou použít pouze přidělení klienti</div>
+          </button>
+        </div>
+        <FieldLabel>Nastavovací týden</FieldLabel>
+        <div style={{ display:"flex",gap:8,marginBottom:20 }}>
+          <button onClick={()=>setSetupWeek(false)} style={{ flex:1,background:!setupWeek?T.accent+"22":T.bgCard, border:`1.5px solid ${!setupWeek?T.accent:T.borderDim}`, borderRadius:10, padding:"12px 10px", cursor:"pointer", fontFamily:"inherit", textAlign:"left" }}>
+            <div style={{ color:!setupWeek?T.accent:T.white,fontWeight:700,fontSize:12,marginBottom:2 }}>Bez nastavení</div>
+            <div style={{ color:T.muted,fontSize:10,lineHeight:1.4 }}>Klient začne rovnou 1. týdnem</div>
+          </button>
+          <button onClick={()=>setSetupWeek(true)} style={{ flex:1,background:setupWeek?T.accent+"22":T.bgCard, border:`1.5px solid ${setupWeek?T.accent:T.borderDim}`, borderRadius:10, padding:"12px 10px", cursor:"pointer", fontFamily:"inherit", textAlign:"left" }}>
+            <div style={{ color:setupWeek?T.accent:T.white,fontWeight:700,fontSize:12,marginBottom:2 }}>S nastavovacím týdnem</div>
+            <div style={{ color:T.muted,fontSize:10,lineHeight:1.4 }}>Klient si nejdřív nastaví startovní váhy</div>
           </button>
         </div>
         <Btn full onClick={()=>{ if(!name.trim())return; setStep(2); }}>Pokračovat →</Btn>
@@ -1395,6 +1429,7 @@ function LibraryScreen({ library, setLibrary, activeInstance, onActivate, isTrai
       description: newPlan.desc,
       weeks: newPlan.weeks,
       locked: newPlan.locked || false,
+      setup_week: newPlan.setup_week || false,
       blocks: newPlan.blocks,
       created_by: user.id
     }]);
