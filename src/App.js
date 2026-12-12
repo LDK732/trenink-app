@@ -297,10 +297,15 @@ function ExNameCell({ ex, onOpenDetail, exercises, groups, note, onSaveNote, onS
 const thStyle = { padding:"7px 8px", color:T.muted, fontSize:10, fontWeight:700, letterSpacing:0.8, textTransform:"uppercase", textAlign:"center", borderBottom:`1px solid rgba(255,255,255,0.07)`, background:`#1e1e1e` };
 const cellStyle = { background:`#161616`, borderBottom:`1px solid rgba(255,255,255,0.04)`, padding:"0 6px", textAlign:"center" };
 
-function THead({ isSilove }) {
+function THead({ isSilove, onGuide }) {
   return (
     <thead><tr>
-      <th style={{ ...thStyle, textAlign:"left", paddingLeft:12 }}>Cvik</th>
+      <th style={{ ...thStyle, textAlign:"left", paddingLeft:12, paddingRight:8 }}>
+        <div style={{ display:"flex", alignItems:"center", justifyContent:"space-between", gap:8 }}>
+          <span>Cvik</span>
+          {onGuide && <button onClick={onGuide} style={{ background:"none", border:"none", padding:0, color:"#FFFFFF", fontSize:10, fontWeight:700, textTransform:"none", letterSpacing:0.3, textDecoration:"underline", cursor:"pointer", fontFamily:"inherit", whiteSpace:"nowrap" }}>Jak nastavit váhu</button>}
+        </div>
+      </th>
       <th style={{ ...thStyle, width:72 }}>Váha</th>
       {isSilove ? (
         <>
@@ -510,9 +515,55 @@ function SectionRow({ label, timerSeconds }) {
   );
 }
 
+// ─── NÁVOD K NASTAVENÍ VÁHY ──────────────────────────────────────────────────
+// UKÁZKOVÝ TEXT – nahraď vlastním postupem (každý bod = jeden krok v okně)
+const WEIGHT_GUIDE = {
+  silove: {
+    title: "Jak nastavit váhu",
+    steps: [
+      "Rozcvič se pár lehčími sériemi.",
+      "Zvol váhu, se kterou zvládneš cílový počet opakování ze sloupce Cíl.",
+      "Pokud cíl splníš snadno, příště přidej. Pokud ho nezvládneš, ubereš.",
+      "Zapiš váhu do políčka Váha. Propíše se do dalších týdnů.",
+    ],
+  },
+  hypertrofie: {
+    title: "Jak nastavit váhu",
+    steps: [
+      "Rozcvič se lehčí sérií.",
+      "Zvol váhu, se kterou zvládneš uvedený rozsah opakování.",
+      "Poslední opakování v sérii má být náročné, ale technicky čisté.",
+      "Zapiš váhu do políčka Váha. Propíše se do dalších týdnů.",
+    ],
+  },
+};
+
+function GuideModal({ type, onClose }) {
+  const g = WEIGHT_GUIDE[type];
+  if (!g) return null;
+  return (
+    <div style={{ position:"fixed",inset:0,background:"rgba(0,0,0,0.65)",zIndex:700,display:"flex",alignItems:"flex-end" }} onClick={onClose}>
+      <div onClick={e=>e.stopPropagation()} style={{ background:T.bgCard,borderRadius:"16px 16px 0 0",width:"100%",maxHeight:"75vh",overflowY:"auto",padding:"16px 18px 28px" }}>
+        <div style={{ display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:14 }}>
+          <div style={{ color:T.white,fontWeight:800,fontSize:15 }}>{g.title}</div>
+          <button onClick={onClose} style={{ background:"rgba(255,255,255,0.08)",border:"none",borderRadius:7,color:T.muted,fontSize:15,cursor:"pointer",width:28,height:28,display:"flex",alignItems:"center",justifyContent:"center",fontWeight:700 }}>✕</button>
+        </div>
+        {g.steps.map((s,i)=>(
+          <div key={i} style={{ display:"flex",gap:10,marginBottom:12 }}>
+            <span style={{ width:22,height:22,borderRadius:7,background:T.accentBtn,color:"#fff",fontWeight:800,fontSize:12,display:"flex",alignItems:"center",justifyContent:"center",flexShrink:0 }}>{i+1}</span>
+            <div style={{ color:T.white,fontSize:13,lineHeight:1.55 }}>{s}</div>
+          </div>
+        ))}
+        <Btn full onClick={onClose} style={{ marginTop:6 }}>Rozumím</Btn>
+      </div>
+    </div>
+  );
+}
+
 // ─── TRAINING BLOCK ──────────────────────────────────────────────────────────
-function TrainingBlock({ block, weekIdx, data, onChange, onOpenDetail, exercises, groups, blockIndex, onSwapEx, initialOpen, onToggle, totalWeeks }) {
+function TrainingBlock({ block, weekIdx, data, onChange, onOpenDetail, exercises, groups, blockIndex, onSwapEx, initialOpen, onToggle, totalWeeks, setupMode }) {
   const [open, setOpen] = useState(initialOpen);
+  const [guide, setGuide] = useState(null); // null | "silove" | "hypertrofie"
   const hasSilove = (block.silove||[]).length > 0;
   const hasHyper  = (block.hypertrofie||[]).length > 0;
   return (
@@ -527,16 +578,17 @@ function TrainingBlock({ block, weekIdx, data, onChange, onOpenDetail, exercises
       </div>
       {open && (
         <div style={{ overflowX:"auto" }}>
+        {guide && <GuideModal type={guide} onClose={()=>setGuide(null)}/>}
           {hasSilove && <>
             <SectionRow label="Silové cviky" timerSeconds={180}/>
-            <table style={{ width:"100%", borderCollapse:"collapse", minWidth:420 }}><THead isSilove={true}/><tbody>
+            <table style={{ width:"100%", borderCollapse:"collapse", minWidth:420 }}><THead isSilove={true} onGuide={setupMode ? ()=>setGuide("silove") : null}/><tbody>
             {block.silove.map(ex => <SiloveRow key={ex.id} ex={ex} weekIdx={weekIdx} wd={data[ex.id]} onChange={onChange} onOpenDetail={onOpenDetail} exercises={exercises} groups={groups} onSwapEx={onSwapEx ? (newEx)=>onSwapEx(block.id,"silove",ex.id,newEx) : null} totalWeeks={totalWeeks}/>)}
             </tbody></table>
             {hasHyper && <div style={{ height:1, background:`linear-gradient(90deg,transparent,${T.accent}44,transparent)`, margin:"4px 12px" }}/>}
           </>}
           {hasHyper && <>
             <SectionRow label="Hypertrofie" timerSeconds={90}/>
-            <table style={{ width:"100%", borderCollapse:"collapse", minWidth:420 }}><THead isSilove={false}/><tbody>
+            <table style={{ width:"100%", borderCollapse:"collapse", minWidth:420 }}><THead isSilove={false} onGuide={setupMode ? ()=>setGuide("hypertrofie") : null}/><tbody>
               {block.hypertrofie.map(ex => <HypertrofieRow key={ex.id} ex={ex} weekIdx={weekIdx} wd={data[ex.id]} onChange={onChange} onOpenDetail={onOpenDetail} exercises={exercises} groups={groups} onSwapEx={onSwapEx ? (newEx)=>onSwapEx(block.id,"hypertrofie",ex.id,newEx) : null}/>)}
             </tbody></table>
           </>}
@@ -785,7 +837,7 @@ function WorkoutScreen({ activeInstance, onActivate, library, setLibrary, exerci
           <span style={{ color:T.white, fontWeight:700 }}>Nastavení vah.</span> Zapiš váhy, se kterými začínáš. Propíšou se do všech týdnů.
         </div>
       )}
-      {progressLoaded && tmpl.blocks.map((block, bi) => <TrainingBlock key={block.id} block={block} blockIndex={bi} weekIdx={weekIdx} data={currentData} onChange={handleChange} onOpenDetail={setDetailEx} exercises={exercises} groups={groups} onSwapEx={handleSwap} initialOpen={exData[`block_open_${block.id}`] === true} onToggle={(isOpen) => handleChange(`block_open_${block.id}`, "blockOpen", isOpen, weekIdx)} totalWeeks={tmpl.weeks}/>)}
+      {progressLoaded && tmpl.blocks.map((block, bi) => <TrainingBlock key={block.id} block={block} blockIndex={bi} weekIdx={weekIdx} data={currentData} onChange={handleChange} onOpenDetail={setDetailEx} exercises={exercises} groups={groups} onSwapEx={handleSwap} initialOpen={exData[`block_open_${block.id}`] === true} onToggle={(isOpen) => handleChange(`block_open_${block.id}`, "blockOpen", isOpen, weekIdx)} totalWeeks={tmpl.weeks} setupMode={setupTab}/>)}
       </div>
       <div style={{ padding:"6px 18px 0", color:T.muted, fontSize:10, textAlign:"center" }}> 📝 poznámka / 👁️ detail / 👇Dvojklik na název = skupina cviků</div>
     </div>
