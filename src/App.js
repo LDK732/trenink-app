@@ -499,7 +499,7 @@ function HypertrofieRow({ ex, weekIdx, wd={}, onChange, onOpenDetail, exercises,
 }
 
 // ─── SECTION ROW ─────────────────────────────────────────────────────────────
-function SectionRow({ label, timerSeconds }) {
+function SectionRow({ label, timerSeconds, onGuide }) {
   return (
     <div style={{ borderLeft:`1px solid #184b5e`, borderRight:`1px solid #184b5e` }}>
       <div style={{ height:1, background:"#184b5e" }}/>
@@ -508,6 +508,9 @@ function SectionRow({ label, timerSeconds }) {
           <span style={{ width:7, height:7, borderRadius:2, background:T.accentBtn, display:"inline-block", flexShrink:0, boxShadow:`0 0 6px ${T.accent}88` }}/>
           <span style={{ color:T.accent, fontSize:11, fontWeight:800, letterSpacing:4, textTransform:"uppercase" }}>{label}</span>
         </div>
+        {onGuide && (
+          <button onClick={onGuide} style={{ background:T.accentBtn, color:"#fff", border:`1px solid ${T.accent}`, borderRadius:8, padding:"5px 12px", fontSize:10, fontWeight:700, whiteSpace:"nowrap", cursor:"pointer", display:"flex", alignItems:"center", gap:4, fontFamily:"inherit" }}>⚖️ Jak nastavit váhu</button>
+        )}
         <RestTimer seconds={timerSeconds}/>
       </div>
       <div style={{ height:1, background:"#184b5e" }}/>
@@ -580,15 +583,15 @@ function TrainingBlock({ block, weekIdx, data, onChange, onOpenDetail, exercises
         <div style={{ overflowX:"auto" }}>
         {guide && <GuideModal type={guide} onClose={()=>setGuide(null)}/>}
           {hasSilove && <>
-            <SectionRow label="Silové cviky" timerSeconds={180}/>
-            <table style={{ width:"100%", borderCollapse:"collapse", minWidth:420 }}><THead isSilove={true} onGuide={setupMode ? ()=>setGuide("silove") : null}/><tbody>
+            <SectionRow label="Silové cviky" timerSeconds={180} onGuide={setupMode ? ()=>setGuide("silove") : null}/>
+            <table style={{ width:"100%", borderCollapse:"collapse", minWidth:420 }}><THead isSilove={true}/><tbody>
             {block.silove.map(ex => <SiloveRow key={ex.id} ex={ex} weekIdx={weekIdx} wd={data[ex.id]} onChange={onChange} onOpenDetail={onOpenDetail} exercises={exercises} groups={groups} onSwapEx={onSwapEx ? (newEx)=>onSwapEx(block.id,"silove",ex.id,newEx) : null} totalWeeks={totalWeeks}/>)}
             </tbody></table>
             {hasHyper && <div style={{ height:1, background:`linear-gradient(90deg,transparent,${T.accent}44,transparent)`, margin:"4px 12px" }}/>}
           </>}
           {hasHyper && <>
-            <SectionRow label="Hypertrofie" timerSeconds={90}/>
-            <table style={{ width:"100%", borderCollapse:"collapse", minWidth:420 }}><THead isSilove={false} onGuide={setupMode ? ()=>setGuide("hypertrofie") : null}/><tbody>
+            <SectionRow label="Hypertrofie" timerSeconds={90} onGuide={setupMode ? ()=>setGuide("hypertrofie") : null}/>
+            <table style={{ width:"100%", borderCollapse:"collapse", minWidth:420 }}><THead isSilove={false}/><tbody>
               {block.hypertrofie.map(ex => <HypertrofieRow key={ex.id} ex={ex} weekIdx={weekIdx} wd={data[ex.id]} onChange={onChange} onOpenDetail={onOpenDetail} exercises={exercises} groups={groups} onSwapEx={onSwapEx ? (newEx)=>onSwapEx(block.id,"hypertrofie",ex.id,newEx) : null}/>)}
             </tbody></table>
           </>}
