@@ -845,8 +845,8 @@ function WorkoutScreen({ activeInstance, onActivate, library, setLibrary, exerci
       </div>
       <div style={{ padding:"0 12px" }}>
       {setupTab && (
-        <div style={{ margin:"0 6px 12px", padding:"10px 12px", background:"rgba(46,159,175,0.08)", border:`1px solid ${T.accent}33`, borderRadius:10, color:T.muted, fontSize:11, lineHeight:1.5 }}>
-          <span style={{ color:T.white, fontWeight:700 }}>Nastavení vah.</span> Zapiš váhy, se kterými začínáš. Propíšou se do všech týdnů.
+        <div style={{ margin:"0 6px 12px", padding:"10px 12px", background:"rgba(255,255,255,0.03)", border:`1px solid ${T.borderDim}`, borderRadius:10, color:T.muted, fontSize:12, lineHeight:1.5 }}>
+          <span style={{ color:T.white, fontWeight:500 }}>Nastav si váhu podle návodu pro silové cviky a hypetrofii.</span>
         </div>
       )}
       {progressLoaded && tmpl.blocks.map((block, bi) => <TrainingBlock key={block.id} block={block} blockIndex={bi} weekIdx={weekIdx} data={currentData} onChange={handleChange} onOpenDetail={setDetailEx} exercises={exercises} groups={groups} onSwapEx={handleSwap} initialOpen={exData[`block_open_${block.id}`] === true} onToggle={(isOpen) => handleChange(`block_open_${block.id}`, "blockOpen", isOpen, weekIdx)} totalWeeks={tmpl.weeks} setupMode={setupTab}/>)}
