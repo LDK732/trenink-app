@@ -522,22 +522,30 @@ function SectionRow({ label, timerSeconds, onGuide }) {
 // UKÁZKOVÝ TEXT – nahraď vlastním postupem (každý bod = jeden krok v okně)
 const WEIGHT_GUIDE = {
   silove: {
-    title: "Jak nastavit váhu",
+    title: "Jak nastavit váhu · Silové cviky",
+    goal: "Najdi váhu, se kterou zvládneš o 2 opakování víc, než je v plánu, a to ve 3 sériích. Plán 3,3,3,3,3 → nastavuješ na 5,5,5. Plán 5,5,5 → nastavuješ na 7,7,7.",
     steps: [
-      "Rozcvič se pár lehčími sériemi.",
-      "Zvol váhu, se kterou zvládneš cílový počet opakování ze sloupce Cíl.",
-      "Pokud cíl splníš snadno, příště přidej. Pokud ho nezvládneš, ubereš.",
-      "Zapiš váhu do políčka Váha. Propíše se do dalších týdnů.",
+      "Začni s menší váhou a udělej cílový počet opakování: 5 (u cviku 3,3,3,3,3), nebo 7 (u cviku 5,5,5).",
+      "Po každé sérii váhu zvyš podle pocitu, dokud ten počet opakování nebude na doraz. Pauza mezi sériemi: 90 s.",
+      "Našel jsi ideální váhu? Od teď je pauza 3 min a udělej s ní další 2 série po stejném počtu opakování.",
+      "Zvládl jsi obě série? Zapiš tuto váhu do políčka Váha.",
+      "Nezvládl jsi to? Uber z celkové váhy 2–4 kg a zapiš výslednou váhu.",
+      "V dalších týdnech už váhu neměň a řiď se plánem.",
     ],
   },
   hypertrofie: {
-    title: "Jak nastavit váhu",
+    title: "Jak nastavit váhu · Hypertrofie",
+    goal: "Najdi váhu, se kterou v sérii selžeš uprostřed rozmezí opakování z plánu. U rozmezí 6–10 je to 8. opakování. Tak je prostor pro zlepšení i pro případné vyčerpání.",
     steps: [
-      "Rozcvič se lehčí sérií.",
-      "Zvol váhu, se kterou zvládneš uvedený rozsah opakování.",
-      "Poslední opakování v sérii má být náročné, ale technicky čisté.",
-      "Zapiš váhu do políčka Váha. Propíše se do dalších týdnů.",
+      "Podívej se na rozmezí opakování u cviku a urči jeho střed. U 6–10 opakování je to 8.",
+      "Začni s menší váhou a udělej sérii s určeným počtem opakování. Po každé sérii váhu zvyš podle pocitu.",
+      "Hledáš váhu, se kterou při tomto počtu opakování selžeš, tedy už ho nedokončíš v celém rozsahu pohybu. Na rozdíl od silových cviků tady poslední opakování zvládnout nemáš.",
+      "Selhal jsi dřív? Váha je moc vysoká. Uber a zkus to znovu.",
+      "Našel jsi ji? Další sérii už dělat nemusíš. Zapiš váhu do políčka Váha.",
+      "Pauza mezi sériemi: 90 s.",
+      "Pokud by ses časem dostal za horní hranici opakování, přidej trochu váhy, aby ses znovu dostal na střed a váhu si přepiš.",
     ],
+    note: "Cviky, u kterých je místo počtu opakování uvedeno „MAX“ (většinou cviky s vlastní vahou), nenastavuješ. Udělej maximum opakování do selhání s vlastní vahou.",
   },
 };
 
@@ -557,6 +565,7 @@ function GuideModal({ type, onClose }) {
             <div style={{ color:T.white,fontSize:13,lineHeight:1.55 }}>{s}</div>
           </div>
         ))}
+                {g.note && <div style={{ color:T.muted,fontSize:12,lineHeight:1.55,marginBottom:14,paddingTop:2 }}>{g.note}</div>}
         <Btn full onClick={onClose} style={{ marginTop:6 }}>Rozumím</Btn>
       </div>
     </div>
